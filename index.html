@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paint by Numbers Generator - Розмальовка по номерах</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-white to-blue-50 min-h-screen font-['Inter']">
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-xl flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+                    Paint by Numbers
+                </h1>
+            </div>
+            <nav class="flex items-center gap-4">
+                <button id="historyBtn" class="text-gray-600 hover:text-purple-600 transition-colors flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Історія</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Upload Section -->
+        <section id="uploadSection" class="mb-8">
+            <div id="dropZone" class="border-3 border-dashed border-purple-300 rounded-2xl p-12 text-center bg-white/50 backdrop-blur-sm hover:border-purple-500 hover:bg-purple-50/50 transition-all duration-300 cursor-pointer">
+                <div class="flex flex-col items-center gap-4">
+                    <div class="w-20 h-20 bg-gradient-to-br from-purple-100 to-blue-100 rounded-full flex items-center justify-center">
+                        <svg class="w-10 h-10 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-700 mb-2">Завантажте зображення</h2>
+                        <p class="text-gray-500">Перетягніть файл сюди або натисніть для вибору</p>
+                        <p class="text-sm text-gray-400 mt-2">Підтримувані формати: JPG, PNG, WEBP (до 10MB)</p>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="hidden">
+                    <button id="selectFileBtn" class="mt-4 px-6 py-3 bg-gradient-to-r from-purple-500 to-blue-500 text-white font-medium rounded-xl hover:from-purple-600 hover:to-blue-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        Вибрати файл
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Editor Section (hidden initially) -->
+        <section id="editorSection" class="hidden">
+            <!-- Image Preview Area -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- Original Image -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        Оригінал
+                    </h3>
+                    <div class="relative aspect-square bg-gray-100 rounded-xl overflow-hidden flex items-center justify-center">
+                        <canvas id="originalCanvas" class="max-w-full max-h-full object-contain"></canvas>
+                    </div>
+                </div>
+
+                <!-- Result Preview -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Результат
+                        <div id="processingSpinner" class="hidden ml-auto flex items-center gap-2">
+                            <svg class="animate-spin h-5 w-5 text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span id="progressText" class="text-sm text-purple-600"></span>
+                        </div>
+                    </h3>
+                    <!-- Progress bar -->
+                    <div id="progressBarContainer" class="hidden mb-4">
+                        <div class="progress-bar">
+                            <div id="progressBarFill" class="progress-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <p id="progressMessage" class="text-xs text-gray-500 mt-1 text-center"></p>
+                    </div>
+                    <div id="resultContainer" class="relative aspect-square bg-gray-100 rounded-xl overflow-hidden flex items-center justify-center">
+                        <canvas id="resultCanvas" class="max-w-full max-h-full object-contain"></canvas>
+                        <div id="resultPlaceholder" class="absolute inset-0 flex items-center justify-center text-gray-400">
+                            <p>Налаштуйте параметри та натисніть "Згенерувати"</p>
+                        </div>
+                    </div>
+                    <!-- Zoom Controls -->
+                    <div class="flex items-center justify-center gap-4 mt-4">
+                        <button id="zoomOutBtn" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+                            </svg>
+                        </button>
+                        <span id="zoomLevel" class="text-sm text-gray-600 min-w-[60px] text-center">100%</span>
+                        <button id="zoomInBtn" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                        </button>
+                        <button id="resetZoomBtn" class="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors text-sm text-gray-600">
+                            Скинути
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+                <h3 class="text-lg font-semibold text-gray-700 mb-6 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    Налаштування
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Color Count -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Скільки різних кольорів буде у фінальній розмальовці. Більше = деталізованіше, але складніше розмальовувати">
+                            Кількість кольорів: <span id="colorCountValue" class="text-purple-600 font-semibold">20</span>
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="colorCount" min="5" max="64" value="20" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>5 (просто)</span>
+                            <span>64 (складно)</span>
+                        </div>
+                    </div>
+
+                    <!-- Image Resolution -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Розмір вихідного зображення. Більше = краща якість для друку, але довша обробка">
+                            Роздільна здатність: <span id="resolutionValue" class="text-purple-600 font-semibold">1000</span>px
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="resolution" min="400" max="2000" step="100" value="1000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>400 (швидко)</span>
+                            <span>2000 (якісно)</span>
+                        </div>
+                    </div>
+
+                    <!-- Detail Level -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Наскільки зберігати дрібні деталі. Вище = більше дрібних областей">
+                            Рівень деталізації
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <div class="flex gap-1">
+                            <button data-detail="very-low" class="detail-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Мін
+                            </button>
+                            <button data-detail="low" class="detail-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Низ
+                            </button>
+                            <button data-detail="medium" class="detail-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Сер
+                            </button>
+                            <button data-detail="high" class="detail-btn flex-1 px-2 py-2 rounded-lg border-2 border-purple-500 bg-purple-50 text-xs font-medium text-purple-600">
+                                Вис
+                            </button>
+                            <button data-detail="ultra" class="detail-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Макс
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Edge Detection Sensitivity -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Чіткість меж між областями. Вище = чіткіші контури">
+                            Чутливість контурів: <span id="edgeSensitivityValue" class="text-purple-600 font-semibold">70</span>%
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="edgeSensitivity" min="10" max="100" value="70" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>М'яко</span>
+                            <span>Чітко</span>
+                        </div>
+                    </div>
+
+                    <!-- Contour Thickness -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Товщина ліній контуру між кольоровими областями">
+                            Товщина контуру
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <div class="flex gap-1">
+                            <button data-contour="0.5" class="contour-btn flex-1 px-2 py-2 rounded-lg border-2 border-purple-500 bg-purple-50 text-xs font-medium text-purple-600">
+                                Тонко
+                            </button>
+                            <button data-contour="1" class="contour-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Норм
+                            </button>
+                            <button data-contour="2" class="contour-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Товсто
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Font Size -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Розмір цифр у областях. Менше = компактніше">
+                            Розмір номерів
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <div class="flex gap-1">
+                            <button data-fontsize="tiny" class="fontsize-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Мікро
+                            </button>
+                            <button data-fontsize="small" class="fontsize-btn flex-1 px-2 py-2 rounded-lg border-2 border-purple-500 bg-purple-50 text-xs font-medium text-purple-600">
+                                Малий
+                            </button>
+                            <button data-fontsize="medium" class="fontsize-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Сер
+                            </button>
+                            <button data-fontsize="large" class="fontsize-btn flex-1 px-2 py-2 rounded-lg border-2 border-gray-200 text-xs font-medium text-gray-600 hover:border-purple-300 transition-colors">
+                                Вел
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Min Region Size -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Мінімальний розмір кольорової області. Менше = більше дрібних деталей">
+                            Мін. область: <span id="minRegionValue" class="text-purple-600 font-semibold">25</span>px²
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="minRegionSize" min="5" max="200" value="25" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>5 (деталі)</span>
+                            <span>200 (просто)</span>
+                        </div>
+                    </div>
+
+                    <!-- Blur Amount -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Додаткове розмиття для спрощення. 0 = без розмиття">
+                            Згладжування: <span id="blurAmountValue" class="text-purple-600 font-semibold">0</span>
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="blurAmount" min="0" max="5" value="0" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>Без</span>
+                            <span>Сильне</span>
+                        </div>
+                    </div>
+
+                    <!-- K-means Iterations -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Якість підбору кольорів. Більше = точніші кольори, довша обробка">
+                            Точність кольорів: <span id="kmeansIterValue" class="text-purple-600 font-semibold">40</span>
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="kmeansIterations" min="10" max="100" value="40" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>10 (швидко)</span>
+                            <span>100 (точно)</span>
+                        </div>
+                    </div>
+
+                    <!-- Contrast Enhancement -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Підсилення контрасту. >100% = яскравіші темні/світлі ділянки">
+                            Контрастність: <span id="contrastValue" class="text-purple-600 font-semibold">110</span>%
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="contrast" min="50" max="200" value="110" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>50% (м'яко)</span>
+                            <span>200% (різко)</span>
+                        </div>
+                    </div>
+
+                    <!-- Saturation -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2" title="Насиченість кольорів. >100% = яскравіші кольори">
+                            Насиченість: <span id="saturationValue" class="text-purple-600 font-semibold">105</span>%
+                            <span class="text-xs text-gray-400 ml-1">ⓘ</span>
+                        </label>
+                        <input type="range" id="saturation" min="50" max="200" value="105" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider">
+                        <div class="flex justify-between text-xs text-gray-400 mt-1">
+                            <span>50% (сіро)</span>
+                            <span>200% (яскраво)</span>
+                        </div>
+                    </div>
+
+                    <!-- Output Format -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Формат виводу</label>
+                        <select id="outputFormat" class="w-full px-3 py-2 rounded-lg border-2 border-gray-200 text-sm font-medium text-gray-600 focus:border-purple-500 focus:outline-none">
+                            <option value="A4">A4 (210×297 мм)</option>
+                            <option value="A3">A3 (297×420 мм)</option>
+                            <option value="A2">A2 (420×594 мм)</option>
+                            <option value="Letter">Letter (216×279 мм)</option>
+                            <option value="Custom">Власний розмір</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Additional Options -->
+                <div class="mt-6 pt-6 border-t border-gray-100">
+                    <div class="flex flex-wrap gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="showContourOnly" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="text-sm text-gray-600">Тільки контури (без номерів)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="showColoredPreview" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500" checked>
+                            <span class="text-sm text-gray-600">Кольоровий попередній перегляд</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Color Palette -->
+            <div id="paletteSection" class="bg-white rounded-2xl shadow-lg p-6 mb-8 hidden">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                    </svg>
+                    Палітра кольорів
+                </h3>
+                <div id="colorPalette" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-15 gap-3">
+                    <!-- Colors will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap justify-center gap-4 mb-8">
+                <button id="generateBtn" class="px-8 py-3 bg-gradient-to-r from-purple-500 to-blue-500 text-white font-semibold rounded-xl hover:from-purple-600 hover:to-blue-600 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Згенерувати
+                </button>
+                <button id="downloadPdfBtn" class="px-8 py-3 bg-white border-2 border-purple-500 text-purple-600 font-semibold rounded-xl hover:bg-purple-50 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Завантажити PDF
+                </button>
+                <button id="downloadPngBtn" class="px-8 py-3 bg-white border-2 border-blue-500 text-blue-600 font-semibold rounded-xl hover:bg-blue-50 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    Завантажити PNG
+                </button>
+                <button id="printBtn" class="px-8 py-3 bg-white border-2 border-gray-300 text-gray-600 font-semibold rounded-xl hover:bg-gray-50 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    Друк
+                </button>
+                <button id="newImageBtn" class="px-8 py-3 bg-white border-2 border-red-300 text-red-500 font-semibold rounded-xl hover:bg-red-50 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Нове зображення
+                </button>
+            </div>
+        </section>
+
+        <!-- History Modal -->
+        <div id="historyModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+                <div class="p-6 border-b border-gray-100 flex items-center justify-between">
+                    <h2 class="text-xl font-semibold text-gray-700">Історія перетворень</h2>
+                    <button id="closeHistoryBtn" class="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="historyList" class="p-6 overflow-y-auto max-h-[60vh]">
+                    <p class="text-gray-500 text-center py-8">Історія порожня</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white/80 backdrop-blur-md border-t border-gray-100 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-6 text-center text-gray-500 text-sm">
+            <p>Paint by Numbers Generator © 2024 | Створюй розмальовки з власних фото</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/colorQuantizer.js"></script>
+    <script src="js/imageProcessor.js"></script>
+    <script src="js/regionDetector.js"></script>
+    <script src="js/numberPlacer.js"></script>
+    <script src="js/exporter.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
